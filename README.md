@@ -1,269 +1,179 @@
 <p align="center">
-  <img src="assets/fresh-fan-manager.png" alt="Fresh Fan Manager icon" width="80">
+  <img src="assets/fresh-fan-manager.png" alt="Fresh Fan Manager logo" width="120" />
 </p>
 
-<h1 align="center">Fresh Fan Manager</h1>
+<h1 align="center">Fresh Fan Manager (<code>fresh-fan-manager</code>) — v2.0.0</h1>
 
 <p align="center">
-  Hardware monitoring and adaptive fan controls for Linux.<br>
-  A compact desktop dashboard with thermal protection, modular widgets and a headless watchdog.
+  <strong>Live Hardware Telemetry, Driver-Aware Fan Control &amp; Headless Thermal Watchdog for Linux.</strong>
 </p>
 
 <p align="center">
-  <a href="#screenshots">Screenshots</a> ·
-  <a href="#supported-systems">Supported systems</a> ·
-  <a href="#supported-hardware">Supported hardware</a> ·
-  <a href="#installation">Installation</a> ·
-  <a href="#usage">Usage</a> ·
-  <a href="LICENSE">GPL-3.0-or-later</a>
+  <a href="https://github.com/tonythewizard/fresh-fan-manager/releases/latest"><img src="https://img.shields.io/github/v/release/tonythewizard/fresh-fan-manager?color=orange" alt="Latest Release" /></a>
+  <a href="https://github.com/tonythewizard/fresh-fan-manager/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/tonythewizard/fresh-fan-manager/release.yml?label=Release%20workflow" alt="Release workflow status" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg" alt="GPL-3.0-or-later License" /></a>
+  <img src="https://img.shields.io/badge/stack-Python%203.9%2B%20%2F%20Qt%206-3776AB.svg" alt="Python 3.9+ and Qt 6" />
+  <img src="https://img.shields.io/badge/platform-Linux-2ea44f.svg" alt="Linux" />
+  <img src="https://img.shields.io/badge/cooling-hwmon%20%2F%20Apple%20SMC-00599C.svg" alt="hwmon and Apple SMC cooling backends" />
+  <img src="https://img.shields.io/badge/UI-6%20themes-informational.svg" alt="Six built-in themes" />
 </p>
-
-Fresh Fan Manager brings CPU temperatures, fan speeds, memory, GPU, power, network
-and storage information into one configurable PySide6 dashboard. Use it as a
-regular window, a tray monitor, a pinned desktop widget or a small floating display.
-A separate headless mode provides background thermal monitoring.
-
-Cooling controls adapt to the interfaces exposed by your Linux drivers. Supported
-backends include ThinkPad ACPI, ASUS WMI, Dell thermal profiles, Apple SMC, generic
-hwmon PWM and mbpfan. On systems without a supported control interface, hardware
-monitoring remains available while cooling stays under firmware control.
-
-**Current version:** 2.0.0 · **Platform:** Linux · **Python:** 3.9+ · **GUI:** PySide6 / Qt 6
-
-## Screenshots
 
 <p align="center">
-  <a href="docs/screenshots/dark-essentials.png">
-    <img src="docs/screenshots/dark-essentials.png" alt="Dark theme with CPU, fan, power and quick controls in Essentials view" width="340">
-  </a>
+  <img src="docs/screenshots/dark-essentials.png" alt="Fresh Fan Manager Essentials dashboard showing CPU, fan and power readings with quick controls" width="920" />
 </p>
 
-<p align="center"><em>Essentials view: the main controls in a compact, 360-pixel-wide dashboard.</em></p>
+---
 
-The screenshots show the application's actual Qt widgets, rendered at 2× scale
-with reproducible demo telemetry. Values and device names are illustrative.
-Select an image to open the full-resolution version.
+### Why Fresh Fan Manager?
 
-<details>
-<summary><strong>Full dashboard, widget customization and desktop widget</strong></summary>
+**Fresh Fan Manager** combines a PySide6 dashboard and a Qt-free watchdog with cooling backends selected from the interfaces Linux exposes. Telemetry remains available on systems where firmware manages cooling.
 
-| All widgets | Customize your layout | Pinned widget preview |
-| --- | --- | --- |
-| [![Complete dashboard](docs/screenshots/dark-all.png)](docs/screenshots/dark-all.png) | [![Widget editor with reorder and visibility controls](docs/screenshots/dark-edit.png)](docs/screenshots/dark-edit.png) | [![Pinned desktop widget appearance](docs/screenshots/dark-widget.png)](docs/screenshots/dark-widget.png) |
+#### 1. Driver-Aware Cooling & Fan Curves
 
-Move the Essentials divider to choose which cards appear in compact view.
-Reorder cards, hide sections and adjust density from the layout editor.
-Desktop pinning depends on the display server and compositor.
+- **Backend-specific presets.** Silent, Balanced and Performance map to ThinkPad fan levels, ASUS and Dell thermal profiles, hwmon duty cycles or Apple fan settings. Manual overrides use RPM targets, fan levels or PWM duty as supported by the controller.
+- **Apple fan curves.** The visual editor writes mbpfan temperature thresholds, polling interval and fan speed limits, then requests a service restart. With the direct `applesmc` sysfs backend and an explicitly selected preset, the headless daemon adjusts fan 1 along a temperature-to-RPM curve. Compatible `/dev/smc` drivers provide a separate manual-control path.
 
-</details>
+#### 2. Thermal Safeguards & Privileged Controls
 
-<details>
-<summary><strong>Six built-in themes</strong></summary>
+- **Return to automatic cooling.** The manual-control watchdog is enabled by default at **70°C**. It attempts to restore automatic control when the threshold is reached or CPU temperature is unavailable. Failed writes are surfaced, and the headless watchdog restores fans it owns on orderly shutdown.
+- **Bounded stress testing.** The GUI offers **30, 60 and 90 second** runs using `stress-ng`, `stress` or a Python fallback. The workload stops if CPU temperature becomes unavailable or reaches the lower of the configured threshold and **90°C**. Cancellation terminates the workload's process group.
+- **Authenticated writes.** Polkit authorizes system operations through the installed helper. The dashboard and daemon share a per-user controller lease. Application safeguards depend on a running process and supplement firmware and kernel thermal protection.
 
-| Dark | Light | Sepia |
-| --- | --- | --- |
-| [![Dark theme](docs/screenshots/dark-all.png)](docs/screenshots/dark-all.png) | [![Light theme](docs/screenshots/light-all.png)](docs/screenshots/light-all.png) | [![Sepia theme](docs/screenshots/sepia-all.png)](docs/screenshots/sepia-all.png) |
+#### 3. Hardware Telemetry & Desktop Controls
 
-| High contrast | Solarized dark | Solarized light |
-| --- | --- | --- |
-| [![High contrast theme](docs/screenshots/hicontrast-all.png)](docs/screenshots/hicontrast-all.png) | [![Solarized dark theme](docs/screenshots/solarized_dark-all.png)](docs/screenshots/solarized_dark-all.png) | [![Solarized light theme](docs/screenshots/solarized_light-all.png)](docs/screenshots/solarized_light-all.png) |
+- **Live system metrics.** Track CPU load, frequency and governor alongside package and core temperatures, a thermal heatmap, temperature history and throttling counters. The dashboard also shows fan RPM and limits, RAM, swap and zram, GPU activity, battery health and cycles, power, network rates, Wi-Fi details, disk SMART metrics and top processes by CPU or memory.
+- **Quick controls and maintenance.** Adjust brightness, volume, mute and CPU turbo where supported. The helper handles memory-cache flushing, package-cache cleanup for pacman, APT and DNF, and journal cleanup. User cache, thumbnail and trash cleanup runs with desktop-user permissions.
 
-</details>
+#### 4. Configurable Dashboard, Tray & Mini Monitor
 
-**Mini monitor**
+- **Twelve configurable cards.** Reorder, hide and adjust card density. Move the Essentials divider to choose what appears in the compact view. The window stays **360 logical pixels** wide and snaps vertically to card boundaries.
+- **Six themes and eleven languages.** Choose Dark, Light, Sepia, High Contrast, Solarized Dark or Solarized Light, with transparency and optional background effects. English is the default and supplies fallback text for newer labels. Italian, Spanish, French, German, Portuguese, Russian, Chinese, Japanese, Arabic and Hindi are selectable.
+- **Desktop modes.** Keep readings visible in a floating mini monitor, use the temperature-aware tray icon, or pin the dashboard using Qt's xcb platform.
 
-[![Floating mini monitor showing temperature and fan speed](docs/screenshots/mini.png)](docs/screenshots/mini.png)
+---
 
-## Features
+### Screenshots
 
-### Hardware monitoring
+The gallery shows the actual Qt widgets rendered with reproducible demo telemetry. Select an image to open it at full resolution.
 
-- CPU temperature, package/core readings, load, frequency and governor.
-- Per-core thermal heatmap, temperature history and throttling event counters.
-- Fan RPM, detected limits and manual-control status.
-- RAM usage, available memory, swap and zram-backed swap.
-- GPU frequency and utilization when exposed by the driver or `nvidia-smi`.
-- Battery charge, health, cycles and power information when available.
-- Network upload/download rates and Wi-Fi connection details.
-- Disk identification and available SMART health, temperature and lifetime metrics.
-- Live top-processes dialog with CPU and memory sorting.
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <a href="docs/screenshots/dark-all.png"><img src="docs/screenshots/dark-all.png" alt="All dashboard cards in Dark theme" width="260" /></a><br />
+      <em>Dark theme · All Widgets</em>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <a href="docs/screenshots/light-all.png"><img src="docs/screenshots/light-all.png" alt="All dashboard cards in Light theme" width="260" /></a><br />
+      <em>Light theme · All Widgets</em>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <a href="docs/screenshots/dark-edit.png"><img src="docs/screenshots/dark-edit.png" alt="Layout editor with card order and visibility controls" width="230" /></a><br />
+      <em>Layout editor · Order, visibility and density</em>
+    </td>
+    <td align="center" valign="top">
+      <a href="docs/screenshots/dark-widget.png"><img src="docs/screenshots/dark-widget.png" alt="Pinned desktop widget in Dark theme" width="230" /></a><br />
+      <em>Pinned desktop widget</em><br /><br />
+      <a href="docs/screenshots/mini.png"><img src="docs/screenshots/mini.png" alt="Mini monitor showing CPU temperature and fan RPM" width="178" /></a><br />
+      <em>Floating mini monitor</em>
+    </td>
+  </tr>
+</table>
 
-### Cooling and thermal protection
+Additional themes · [Sepia](docs/screenshots/sepia-all.png) · [High Contrast](docs/screenshots/hicontrast-all.png) · [Solarized Dark](docs/screenshots/solarized_dark-all.png) · [Solarized Light](docs/screenshots/solarized_light-all.png)
 
-- Silent, Balanced and Performance presets adapted to the selected backend.
-- Manual RPM override on compatible controllers; platform profiles on supported ASUS and Dell devices.
-- Fan-curve and threshold configuration for mbpfan-based setups.
-- Configurable high-temperature notifications and a manual-control watchdog.
-- A bounded stress test with `stress-ng`, `stress` or a Python fallback.
-- Stress cancellation that terminates the workload's child processes as well as its parent.
+---
 
-The manual-control watchdog defaults to **70°C**. When enabled, it attempts to
-restore automatic fan control at the threshold or if CPU temperature becomes
-unavailable. Stress tests stop at the lower of the configured safety threshold
-and 90°C. Failed control commands are reported instead of being shown as successful.
-These application-level checks require the process to remain running and do not
-replace firmware or kernel thermal protection.
+### Architecture & Core Components
 
-### Desktop controls and maintenance
+```text
+fresh-fan-manager
+  |-- Qt dashboard / tray / mini / widget --+
+  `-- --daemon (headless watchdog) ----------+
+                                            |
+       +------------------------------------+
+       |-- Shared settings and per-user controller lease
+       |-- Telemetry -> sysfs / procfs / psutil / optional tools
+       `-- Cooling backend -> pkexec / Polkit -> privileged helper
+                                                   |-- procfs / sysfs
+                                                   |-- /dev/smc / Intel SMC fallback
+                                                   `-- mbpfan configuration / systemd
+```
 
-- Brightness, audio volume/mute and CPU turbo controls where supported.
-- Memory-cache flushing through an authenticated system helper.
-- Package-cache cleanup for pacman, APT and DNF, plus systemd journal cleanup.
-- User cache, thumbnail and trash cleanup under the desktop user's permissions.
-- Optional manual, daily or weekly release checks, with changelog and download links.
-
-### A configurable workspace
-
-- Twelve cards with persistent order, visibility and density settings.
-- Essentials and All Widgets views, separated by a movable divider.
-- A fixed width of **360 logical pixels**, with vertical resizing and magnetic card stops.
-- Six themes, transparency settings and optional background effects.
-- Temperature-aware tray icon, floating mini monitor and desktop widget mode.
-- Eleven selectable languages: English, Italian, Spanish, French, German,
-  Portuguese, Russian, Chinese, Japanese, Arabic and Hindi.
-
-English is the default. Some recently added labels use English fallback in other languages.
-
-## Supported systems
-
-Linux support is organized around the installed package manager and available
-Python/Qt dependencies. The following installer routes are implemented:
-
-| Distribution family | Examples | Installer integration | Package format |
-| --- | --- | --- | --- |
-| Arch Linux | Arch, CachyOS, Manjaro, EndeavourOS | pacman | `.pkg.tar.zst` |
-| Debian / Ubuntu | Debian, Ubuntu, Linux Mint, Pop!_OS, Parrot OS | APT | `.deb` |
-| Fedora / Red Hat | Fedora, RHEL and compatible systems with the required dependencies | DNF | `.rpm` |
-| openSUSE | Tumbleweed, Leap where dependencies are available | Zypper | `.rpm` |
-| Other Linux distributions | Systems providing Python, psutil and Qt 6 | Manual Python setup; system integration may need adaptation | Source / Python wheel |
-
-Package names and dependency availability vary between distribution releases.
-Debian amd64, Arch x86_64 and RPM x86_64 packages have been built locally;
-this does not imply installation testing on every distribution listed above.
-
-### Architectures
-
-| Architecture | Build support | Native Apple SMC port library |
-| --- | --- | --- |
-| x86_64 / amd64 | Debian, Arch and RPM build paths; locally verified | Built for x86; used only on detected Intel Apple hardware |
-| aarch64 / arm64 | Debian and Arch build paths are provided; not validated on an ARM machine | Not built or used |
-
-Sensor availability and cooling controls depend on the target machine's drivers.
-ARM build support is not a claim of certified Apple Silicon fan control.
-
-### Desktop environments and display servers
-
-| Environment | Behavior |
+| Component | Responsibility |
 | --- | --- |
-| X11 | Standard window, tray integration and xcb desktop-widget mode |
-| XWayland | xcb interface inside a Wayland session; pinning depends on the compositor |
-| Native Wayland | Normal Qt window and mini monitor when the Qt Wayland plugin is installed; absolute positioning is compositor-controlled |
-| Headless Linux | `--daemon` runs without importing Qt or requiring a graphical display; hardware writes still need authorization |
+| [Application entry point](fresh_fan_manager.py) · [Qt interface](ui/) | CLI dispatch, display-server selection, dashboard, layout editor, tray and mini monitor |
+| [Telemetry](core/sensors.py) · [Apple SMC access](core/macsmc.py) | Hardware snapshots from kernel interfaces, psutil and optional utilities, including fan reads through compatible SMC drivers |
+| [Cooling backends](core/mbpfan_ctrl.py) · [Fan-curve editor](ui/curve_editor.py) | Interface detection, presets, manual overrides and mbpfan configuration |
+| [Headless daemon](core/daemon.py) · [Controller lease](core/runtime.py) · [Settings](core/config.py) | Background thermal monitoring, controller ownership and persistent preferences |
+| [Privileged helper](bin/macfan-helper) · [Polkit policy](policies/org.freshfan.manager.policy) · [Native SMC library](native/smc_port_lib.c) | Authenticated operations and an optional port-I/O fallback on detected Intel Apple hardware using a trusted, root-owned library |
+| [User service](autostart/fresh-fan-daemon.service) · [Release workflow](.github/workflows/release.yml) | systemd startup and restart on failure, plus automated tests, packaging and release checksums |
 
-KDE Plasma, GNOME, XFCE and other desktops can host the Qt interface when their
-Qt/platform dependencies are available. A tray host or desktop extension may be
-needed. GNOME, Hyprland, i3/Sway and other sessions have not all been independently
-validated. Pinned desktop mode uses **xcb**, rather than native Wayland.
+#### Cooling Compatibility
 
-## Supported hardware
-
-Fresh Fan Manager detects **driver interfaces**, rather than enabling controls
-from a manufacturer name alone. The tables below describe implemented backends
-and their requirements. They are not a device-certification list.
-
-### Cooling controllers
-
-| Hardware family | Required Linux interface | Available controls |
+| Backend | Required Linux interface | Available controls |
 | --- | --- | --- |
-| Lenovo ThinkPad | `/proc/acpi/ibm/fan`, with fan control enabled by the driver | Preset fan levels, manual levels and automatic mode |
-| ASUS laptops, including compatible ROG/TUF models | `asus-nb-wmi/throttle_thermal_policy` or `fan_boost_mode` | Platform thermal/fan profiles |
-| Dell laptops | `dell-laptop/thermal_profile` | Quiet, balanced and performance platform profiles |
-| Intel Apple Mac | `applesmc` sysfs fan controls | Fan readings, manual RPM and automatic mode; optional mbpfan integration |
-| Apple systems with a compatible `/dev/smc` driver | Driver-specific SMC ioctl interface | Fan readings and supported manual/automatic commands; optional x86 port fallback on Intel Apple hardware |
-| Generic Linux laptops and desktop boards | hwmon `pwm[1-9]` and the corresponding enable interface | Fixed-duty presets, manual PWM and automatic mode where supported |
-| Apple systems using mbpfan | Installed mbpfan service and a compatible SMC driver | Daemon presets and configuration/curve editing |
-| Systems without a supported writable interface | Readable hardware sensors | Telemetry with firmware-managed cooling |
+| Lenovo ThinkPad | `/proc/acpi/ibm/fan` with fan control enabled in the driver | Preset levels, manual levels and automatic mode |
+| ASUS, including compatible ROG/TUF models | `asus-nb-wmi/throttle_thermal_policy` or `fan_boost_mode` | Platform thermal profiles |
+| Dell | `dell-laptop/thermal_profile` | Quiet, balanced and performance profiles |
+| Intel Apple Mac | `applesmc` sysfs fan controls | Fan readings, manual RPM and automatic mode |
+| Apple SMC device | Compatible `/dev/smc` ioctl interface | Fan readings and supported manual RPM and automatic commands, with optional x86 port fallback on Intel Apple hardware |
+| Generic hwmon PWM | `pwm[1-9]` and its matching enable interface | Fixed-duty presets, manual PWM and automatic mode where supported |
+| mbpfan | Installed mbpfan service and compatible SMC driver | Presets, editable temperature and RPM thresholds, and service restart |
+| Firmware-managed cooling | Readable sensors | Telemetry with cooling left under firmware control |
 
-Framework, HP, Acer, Tuxedo, Clevo and other systems may work through the generic
-PWM backend when their kernel driver exposes a compatible controller. The app
-selects the first detected PWM channel; confirm that it corresponds to the fan you
-intend to control. This is not automatic management of every motherboard fan header.
+Generic PWM can work on Framework, HP, Acer, Tuxedo, Clevo and desktop boards when the driver exposes a compatible interface. Confirm that the **first detected PWM channel** controls the intended fan. Driver interfaces and permissions determine availability. Apple T2 and Apple Silicon fan control remain physically unvalidated.
 
-Dell control currently requires the specific profile interface listed above;
-other Dell interfaces are not interchangeable. Apple T2 and Apple Silicon support
-is driver-dependent and has not been physically validated. There is no assumed
-kernel-version boundary at which `applesmc` universally becomes `macsmc`.
+#### Telemetry & Platform Compatibility
 
-### Sensors and telemetry
+| Area | Data source or runtime requirement |
+| --- | --- |
+| CPU and SoC | Intel `coretemp`, AMD `k10temp` and `zenpower`, and readable hwmon temperatures from sources such as `cpu_thermal`, `soc_thermal` and `acpitz` |
+| GPU | Intel DRM frequency and engine counters (i915-style interfaces), AMDGPU utilization and hwmon frequency, or `nvidia-smi` |
+| Power and memory | Linux power-supply interfaces and platform readings, plus psutil and Linux memory statistics for RAM, swap and zram |
+| Storage and networking | Root-device detection including Btrfs subvolume sources, sysfs and optional SMART tools, Apple SMC disk-temperature fallback, interface counters and available Wi-Fi tools |
+| X11 and XWayland | Qt xcb window and pinned widget. XWayland positioning depends on the compositor, and tray mode requires a tray host |
+| Native Wayland | Regular Qt window and mini monitor with the Qt Wayland plugin installed. The compositor controls absolute positioning |
+| Headless Linux | `--daemon` runs without Qt or a display. Hardware writes still require authorization |
 
-| Component | Implemented data sources | Availability notes |
-| --- | --- | --- |
-| Intel CPU | `coretemp`, compatible hwmon labels and psutil | Temperature, load and frequency depend on exposed sensors |
-| AMD CPU | `k10temp`, `zenpower` and compatible hwmon labels | Package/core detail varies by processor and driver |
-| ARM / SoC / ACPI temperatures | Recognized hwmon devices such as `cpu_thermal`, `soc_thermal` and `acpitz` | Requires an exposed, readable hwmon temperature interface |
-| Intel GPU | Intel DRM device discovery, `gt_*` frequency files and engine busy counters | Primarily the implemented i915-style interfaces; other driver layouts may provide only partial data |
-| AMD Radeon GPU | amdgpu utilization and hwmon frequency files | Driver-dependent frequency and utilization readings |
-| NVIDIA GPU | `nvidia-smi` | Requires the utility and a supported driver; available fields vary |
-| Battery and power | Linux power-supply interfaces and available platform readings | Battery-less systems are supported; health/cycle fields may be absent |
-| Memory and swap | psutil / Linux memory statistics | Includes active disk swap and zram-backed swap |
-| Storage | Root-device detection, sysfs and available SMART tools; Apple SMC temperature fallback | SMART access may require additional permissions; Btrfs subvolume source names are handled |
-| Network | Interface counters and available Wi-Fi tools/interfaces | Throughput works independently of optional SSID, band and signal details |
+The release workflow targets **amd64/x86_64** native packages. Debian and Arch also provide **arm64/aarch64** build paths. ARM builds remain unvalidated and omit the native Intel SMC library. Local read-only validation exercised macsmc, CPU temperature, one fan, RAM, GPU and network telemetry. Battery and disk readings were unavailable in that session. [Validation report](docs/VALIDATION.md)
 
-The local read-only validation detected **macsmc, CPU temperature, one fan, RAM,
-GPU telemetry and network data**. The test session had no battery and no usable
-disk reading; both cases were handled. Physical write tests across all vendors
-remain outside that validation. See the [validation report](docs/VALIDATION.md).
+---
 
-## Installation
+### Quick Start & Installation
 
-### Install from source with system integration
+#### Prebuilt Packages
+
+Download the package matching your distribution and architecture, plus `SHA256SUMS`, from [GitHub Releases](https://github.com/tonythewizard/fresh-fan-manager/releases/latest). Run the relevant command from the download directory.
+
+```bash
+# Debian / Ubuntu family
+sudo apt install ./fresh-fan-manager_2.0.0_amd64.deb
+
+# Arch Linux family
+sudo pacman -U ./fresh-fan-manager-2.0.0-1-x86_64.pkg.tar.zst
+
+# Fedora 44
+sudo dnf install ./fresh-fan-manager-2.0.0-1.fc44.x86_64.rpm
+```
+
+RPMs are built on Fedora 44. On compatible systems, use the package manager to resolve dependencies and substitute the exact filename. openSUSE users can use the Zypper route in the source installer. Releases also provide a Python wheel and source distribution. [v2.0.0 release notes](docs/releases/v2.0.0.md)
+
+#### Install from Source with System Integration
+
+Requires **Python 3.9+**, **psutil 5.9+** and **PySide6 6.5–6.x** for the GUI. A desktop Polkit agent handles authentication, and GCC builds the optional native SMC library on x86. Optional integrations use `smartctl` for SMART, `wpctl` or `pactl` for audio, and mbpfan for compatible Apple setups.
 
 ```bash
 git clone https://github.com/tonythewizard/fresh-fan-manager.git
 cd fresh-fan-manager
 ./install.sh
+fresh-fan-manager
 ```
 
-The installer selects the distribution integration, prepares a Python environment,
-installs the launcher and desktop entries, and configures the Polkit helper and
-user systemd service. On x86, it also builds the native SMC library from source.
-Administrative operations request authentication when needed.
+The installer selects pacman, APT, DNF or Zypper when available. It prepares the Python environment and installs the launcher, desktop menu entry, per-user widget autostart, privileged helper, Polkit policy, SMC udev rule and user service where the systemd user unit directory exists. The native packages also provide system integration, including the user service on systemd-capable installations. If the installer detects Apple SMC fan controls at a supported platform sysfs path, it attempts to enable and start mbpfan. The shipped udev rule makes `/dev/smc` readable while writes require elevated privileges.
 
-You can also download and review the installer before executing it:
-
-```bash
-curl -fLO https://raw.githubusercontent.com/tonythewizard/fresh-fan-manager/main/install.sh
-bash install.sh
-```
-
-### Install a native package
-
-Download a matching package from [GitHub Releases](https://github.com/tonythewizard/fresh-fan-manager/releases)
-when a release is published, or build one locally. Example installation commands
-for the current amd64/x86_64 artifacts:
-
-```bash
-# Debian / Ubuntu family
-sudo apt install ./dist/fresh-fan-manager_2.0.0_amd64.deb
-
-# Arch Linux family
-sudo pacman -U ./dist/fresh-fan-manager-2.0.0-1-x86_64.pkg.tar.zst
-
-# Fedora
-sudo dnf install ./dist/fresh-fan-manager-2.0.0-1.x86_64.rpm
-
-# openSUSE
-sudo zypper install ./dist/fresh-fan-manager-2.0.0-1.x86_64.rpm
-```
-
-A local build does not publish a GitHub release. Choose a package matching the
-machine's architecture and use the distribution's package manager to resolve dependencies.
-RPM release builds may include a distribution suffix such as `.fc44`; substitute
-the exact downloaded filename in the commands above.
-
-### Run from a development checkout
-
-For an isolated GUI/monitoring environment:
+#### Run from a Checkout or Install with pipx
 
 ```bash
 python3 -m venv --system-site-packages .venv
@@ -271,172 +181,60 @@ python3 -m venv --system-site-packages .venv
 .venv/bin/python fresh_fan_manager.py
 ```
 
-This starts the interface from the checkout. Privileged controls use the installed
-system helper, so testing a new frontend does not update an older helper automatically.
-Use the full installer or native package to deploy those components together.
-
-### Python-only installation
-
 ```bash
 pipx install 'fresh-fan-manager[gui] @ git+https://github.com/tonythewizard/fresh-fan-manager.git'
 ```
 
-The Python package provides the application code. It does not install system-wide
-Polkit policies, the privileged helper, udev rules, the native library or the systemd
-unit. The source installer and native packages provide that integration.
+These routes provide the Python application. Use the full installer or a native package to deploy the privileged helper, Polkit policy, udev rule, optional SMC library and systemd service. A checkout can use a previously installed helper, so deploy matching components when testing privileged changes.
 
-### Requirements and optional tools
-
-| Dependency | Purpose |
-| --- | --- |
-| Python 3.9+ and psutil 5.9+ | Core application and telemetry |
-| PySide6 6.5–6.x | Graphical interface; unnecessary for `--daemon` |
-| Polkit and an authentication agent | Authorized system controls in desktop sessions |
-| GCC | Building the optional native Intel SMC library |
-| `smartctl` / smartmontools | Additional disk SMART information |
-| `stress-ng` or `stress` | External stress-test engines; a Python fallback is available |
-| mbpfan | Optional Apple fan-management backend |
-| `wpctl` or `pactl` | Audio volume and mute integration |
-
-Some platform controls also require the corresponding kernel module and writable
-interface. The native SMC library is restricted to its trusted, root-owned installation.
-
-## Usage
+#### CLI & Headless Service
 
 ```bash
-fresh-fan-manager             # Open the main dashboard
+fresh-fan-manager             # Open the dashboard
 fresh-fan-manager --mini      # Start the floating mini monitor
-fresh-fan-manager --settings  # Open preferences at startup
+fresh-fan-manager --settings  # Open Preferences at startup
 fresh-fan-manager --tray      # Start hidden in the system tray
-fresh-fan-manager --widget    # Start in pinned desktop mode (xcb)
-fresh-fan-manager --daemon    # Start the headless watchdog
+fresh-fan-manager --widget    # Start pinned desktop mode using xcb
+fresh-fan-manager --daemon    # Start the Qt-free watchdog
 fresh-fan-manager --version   # Print the application version
-fresh-fan-manager --help      # Show command-line options
+fresh-fan-manager --help      # Show options (-h also works)
 ```
 
-Open **Preferences** to select language, theme, display server, alert thresholds
-and release-check frequency. Use the layout editor to organize the cards and move
-the Essentials divider. Mini mode provides temperature and fan speed in a small
-floating window; the tray indicator keeps those readings accessible when the main
-window is hidden.
-
-### Headless mode
-
-For installations that include the user service:
+With the user service installed, close the GUI before starting the daemon.
 
 ```bash
 systemctl --user enable --now fresh-fan-daemon.service
 systemctl --user status fresh-fan-daemon.service
 journalctl --user -u fresh-fan-daemon.service
-```
 
-The daemon monitors manual fans, applies its watchdog and restores controls it owns
-on shutdown. An explicitly selected preset can drive the direct AppleSMC fan curve;
-other backends keep their own preset behavior. The GUI and daemon share a per-user
-controller lease, so stop the service before opening the GUI for the same account:
-
-```bash
+# Release the controller lease before opening the GUI
 systemctl --user stop fresh-fan-daemon.service
 ```
 
-Hardware writes still require authorization. A headless session without a Polkit
-agent may reject them; the failure is logged. Independent users and external fan
-daemons must be configured to avoid competing control of the same hardware.
+A headless session without a Polkit agent may fail to authorize writes. Check the user journal for errors, and coordinate separate user sessions and external fan daemons so they avoid competing for the same controller.
 
-### Release updates
+#### Updates, Diagnostics & Removal
 
-**Preferences → Updates** offers manual, daily and weekly checks. Automatic checks
-are disabled by default. The checker contacts the public GitHub Releases API,
-sends no hardware telemetry and handles offline, timeout and rate-limit responses.
+- **Release updates.** Preferences offers manual, daily and weekly checks against the public GitHub Releases API without hardware telemetry. Automatic checks are off by default. A title-bar indicator opens release notes and download links. For Git checkouts, the update action opens the [checkout updater](tools/update_checkout.sh), which requires a clean `main` branch and the expected origin, fast-forwards and runs `make update`. Restart afterward.
+- **Diagnostics.** Check the detected backend and kernel interface when fan controls are missing. For failed writes, check the installed helper and Polkit agent. For incomplete SMART readings, check smartmontools, device visibility and access permissions. Include the app version, distribution, kernel, display server, hardware model, backend and reproduction steps when reporting a problem. Logs are available from the GUI's **Log** button or at `~/.local/share/fresh-fan-manager/fresh-fan-manager.log`. [GitHub Issues](https://github.com/tonythewizard/fresh-fan-manager/issues)
+- **Removal.** Run `./uninstall.sh` from the checkout for a script installation. It removes system integration and lets you retain or remove user settings and logs. Remove native packages through the package manager. [Uninstaller](uninstall.sh)
 
-When a newer stable release is available, an arrow in the title bar opens its
-Markdown changelog and package download links. Package installation remains an
-explicit action through your package manager.
-
-For a Git checkout, the update action opens a terminal running
-`tools/update_checkout.sh`. The script requires a clean checkout, the expected
-origin and the `main` branch. It performs a fast-forward pull and runs `make update`
-to reinstall, preserving local work by refusing a dirty checkout. Restart the app
-after an update. The updater does not create commits, reset local changes or push.
-
-## Build and development
+#### Build & Validate
 
 ```bash
-make test                   # Python, Qt, shell and native C checks
-make layouts                # Exhaustive card visibility/geometry validation
-make screenshots            # Regenerate the screenshot gallery from demo data
-make deb                    # Build a Debian package
-make arch                   # Build an Arch package with makepkg
-make rpm                    # Build an RPM with rpmbuild
-make all-pkgs               # Build all native package formats
-.venv/bin/python -m build    # Build a Python wheel and source distribution
+make test          # Regression suite and Python, Qt, shell and native C checks
+make layouts       # Check all 4,096 card visibility combinations
+make screenshots   # Regenerate gallery images from demo telemetry
+make deb           # Build a Debian package
+make arch          # Build an Arch package with makepkg
+make rpm           # Build an RPM with rpmbuild
+make all-pkgs      # Build all native package formats
 ```
 
-Native artifacts are written to `dist/`. Each target requires its build toolchain;
-ARM builds require a suitable ARM build environment. Python distributions require
-the `build` package in the selected environment. `make test` uses the checkout's
-`.venv` when present, or the system interpreter; set `PYTHON=...` to choose another.
+Native artifacts go to `dist/`. With the Python `build` module installed, run `python -m build` for a wheel and source distribution. The test target uses `.venv` when available and accepts `PYTHON=...` to select an interpreter. [Makefile](Makefile) · [Validation report](docs/VALIDATION.md) · [Roadmap](roadmap.md)
 
-The current validation includes **39 regression tests**, Qt rendering at 100%,
-125% and 150% scale, and all **4,096 visibility combinations** of the twelve cards.
-Geometry is checked against five logical screen heights, from 768 to 2160 pixels.
-These are automated checks, alongside a local read-only hardware sample; they do
-not certify every laptop, distribution or compositor.
+---
 
-### Project structure
+### License
 
-```text
-fresh-fan-manager/
-├── fresh_fan_manager.py     Application entry point and CLI
-├── core/                   Sensors, control backends, watchdog, settings and updates
-├── ui/                     Dashboard, cards, dialogs, tray and mini monitor
-├── bin/                    Privileged helper and compatibility alias
-├── native/                 Intel Apple SMC port library source
-├── policies/               Polkit authentication policy
-├── autostart/              Desktop entries and user systemd service
-├── tests/                  Automated regression suite
-├── tools/                  Packaging, update and screenshot utilities
-└── docs/                   Screenshots, validation and repository metadata
-```
-
-## Troubleshooting and reporting issues
-
-| Symptom | What to check |
-| --- | --- |
-| Monitoring works, fan control is unavailable | The detected backend in Preferences, kernel driver and exported control interface |
-| A privileged action fails | Installed helper version, Polkit service and desktop authentication agent |
-| The GUI reports another controller is running | Stop the user daemon or close the other GUI instance |
-| A sensor displays unavailable data | Driver support, device presence and permissions; missing metrics are not always an application error |
-| Pinned mode or positioning behaves differently on Wayland | Use xcb/XWayland for pinned mode and check compositor behavior |
-| SMART data is missing | smartmontools availability, disk visibility and SMART permissions |
-
-Report reproducible problems through [GitHub Issues](https://github.com/tonythewizard/fresh-fan-manager/issues).
-Include the application version, distribution, kernel, desktop/display server,
-hardware model, detected backend and steps to reproduce. Logs are available from
-the application's **Log** button and at:
-
-```text
-~/.local/share/fresh-fan-manager/fresh-fan-manager.log
-```
-
-Development details are in the [roadmap](roadmap.md), [handoff](HANDOFF.md) and
-[validation report](docs/VALIDATION.md). Repository description and topics are
-prepared in [GitHub metadata](docs/GITHUB_ABOUT.md).
-
-## Uninstallation
-
-For a script installation:
-
-```bash
-./uninstall.sh
-```
-
-The uninstaller removes system integration, both helper names, the native library,
-udev rules and the service. It offers to retain or remove user settings and logs.
-For package-managed installations, uninstall through the same package manager.
-
-## License
-
-Fresh Fan Manager is licensed under **GPL-3.0-or-later**. See [LICENSE](LICENSE)
-and [third-party notices](THIRD_PARTY_NOTICES.md) for dependency information and
-attribution. Existing copyright notices are preserved.
+Fresh Fan Manager is licensed under the **GNU General Public License, version 3 or later** (`GPL-3.0-or-later`). [LICENSE](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
